@@ -794,6 +794,12 @@ body:not(.light-mode) {
 .note-card:nth-child(2) h3 { color: var(--accent-2); }
 
 </style>
+<style>
+#suCloudLauncher{position:fixed;left:18px;bottom:18px;z-index:9998;border:1px solid rgba(122,216,255,.4);background:rgba(13,19,43,.92);color:#f3f2ff;padding:11px 15px;border-radius:14px;backdrop-filter:blur(12px);font:inherit;cursor:pointer;box-shadow:0 8px 30px #0005}
+#suCloudLayer{position:fixed;inset:0;z-index:9999;display:none;place-items:center;background:#030611c9;backdrop-filter:blur(8px);padding:18px}#suCloudLayer.open{display:grid}
+#suCloudPanel{width:min(440px,100%);max-height:90vh;overflow:auto;background:#111831;border:1px solid #6676a855;border-radius:22px;padding:22px;color:#f3f2ff;box-shadow:0 20px 70px #0009;font-family:inherit}
+#suCloudPanel h2{margin:0 0 8px;font-size:22px}#suCloudPanel p{color:#c3c9e4;font-size:13px;line-height:1.8}#suCloudPanel input{display:block;width:100%;box-sizing:border-box;margin:9px 0;padding:12px;border-radius:11px;border:1px solid #7c8bb855;background:#080e20;color:white;font:inherit;direction:ltr}#suCloudPanel button{font:inherit;border:1px solid #7ad8ff55;background:#26365b;color:white;border-radius:11px;padding:10px 13px;margin:5px 4px 5px 0;cursor:pointer}#suCloudPanel button.primary{background:#285b79}#suCloudStatus{font-size:12px;color:#a9dff5;min-height:24px;margin:8px 0}#suCloudUser{font-size:12px;color:#c5cbea;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -816,7 +822,7 @@ body:not(.light-mode) {
       <button class="gate-btn" type="submit">باز کردن دنیامون ✧</button>
       <div id="gateError" class="gate-error" role="alert">تاریخ واردشده اشتباهه. لطفاً دوباره بررسیش کن.</div>
     </form>
-    <p class="gate-hint">این تاریخ فقط برای باز کردن همین صفحه‌ست.</p>
+    <p class="gate-hint">این تاریخ فقط برای باز کردن همین صفحه‌ست. این قفل، احراز هویت امنیتی نیست.</p>
   </div>
 </section>
 
@@ -1399,6 +1405,11 @@ body:not(.light-mode) {
   const faNum = (n) => new Intl.NumberFormat('fa-IR').format(n);
   const fmtEn = (n) => new Intl.NumberFormat('en-US').format(n);
   const fmtTime = (n) => Number.isFinite(n) && n >= 0 ? `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}` : '0:00';
+  // Security: escape untrusted text before placing it in HTML templates.
+  const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+
 
   const showToast = (msg) => {
     const t = $('#toast');
@@ -2716,8 +2727,8 @@ body:not(.light-mode) {
       const div = document.createElement('div'); div.className = 'capsule-item';
       const unlocked = Date.now() >= new Date(c.unlockAt).getTime();
       div.innerHTML = unlocked
-        ? `<strong>🔓 ${c.title}</strong><div style="margin-top:4px">${c.msg}</div>`
-        : `<span class="capsule-locked">🔒 ${c.title}</span> <small style="color:var(--muted)">(باز می‌شود در ${new Date(c.unlockAt).toLocaleString('fa-IR')})</small>`;
+        ? `<strong>🔓 ${escapeHTML(c.title)}</strong><div style="margin-top:4px">${escapeHTML(c.msg)}</div>`
+        : `<span class="capsule-locked">🔒 ${escapeHTML(c.title)}</span> <small style="color:var(--muted)">(باز می‌شود در ${new Date(c.unlockAt).toLocaleString('fa-IR')})</small>`;
       root.append(div);
     });
   }
@@ -2778,7 +2789,7 @@ body:not(.light-mode) {
     root.replaceChildren();
     extras.firsts.forEach((f) => {
       const div = document.createElement('div'); div.className = 'first-item';
-      div.innerHTML = `<strong>✦ ${f.title}</strong> <span style="color:var(--muted)">${f.detail}</span>`;
+      div.innerHTML = `<strong>✦ ${escapeHTML(f.title)}</strong> <span style="color:var(--muted)">${escapeHTML(f.detail)}</span>`;
       root.append(div);
     });
   }
@@ -2840,7 +2851,7 @@ body:not(.light-mode) {
     root.replaceChildren();
     lettersBox.forEach((l) => {
       const div = document.createElement('div'); div.className = 'letter-box-card';
-      div.innerHTML = `<div class="meta"><span>✉ ${l.author}</span><span>${l.date}</span></div><div>${l.text}</div>`;
+      div.innerHTML = `<div class="meta"><span>✉ ${escapeHTML(l.author)}</span><span>${escapeHTML(l.date)}</span></div><div>${escapeHTML(l.text).replace(/\\n/g, '<br>')}</div>`;
       root.append(div);
     });
   }
@@ -3135,7 +3146,7 @@ body:not(.light-mode) {
     list.replaceChildren();
     VISIT_DATES.forEach((v, i) => {
       const row = document.createElement('div'); row.className = 'visit-row';
-      row.innerHTML = `<div><strong>#${faNum(i + 1)} · ${v.fa}</strong><div style="font-size:12px;color:var(--muted)">${v.label}</div></div><span class="small-tag">${v.date}</span>`;
+      row.innerHTML = `<div><strong>#${faNum(i + 1)} · ${escapeHTML(v.fa)}</strong><div style="font-size:12px;color:var(--muted)">${escapeHTML(v.label)}</div></div><span class="small-tag">${escapeHTML(v.date)}</span>`;
       list.append(row);
     });
     $('#visitsTotalNum').textContent = faNum(VISIT_DATES.length);
@@ -3429,12 +3440,173 @@ body:not(.light-mode) {
       const v1 = VISIT_DATES[i], v2 = VISIT_DATES[i + 1];
       const d = Math.round((new Date(v2.date) - new Date(v1.date)) / 86400000);
       const row = document.createElement('div'); row.className = 'visit-row';
-      row.innerHTML = `<div><strong>${v1.fa} ➔ ${v2.fa}</strong><div style="font-size:12px;color:var(--muted)">${v1.label} تا ${v2.label}</div></div><span class="small-tag">${faNum(d)} روز فاصله</span>`;
+      row.innerHTML = `<div><strong>${escapeHTML(v1.fa)} ➔ ${escapeHTML(v2.fa)}</strong><div style="font-size:12px;color:var(--muted)">${escapeHTML(v1.label)} تا ${escapeHTML(v2.label)}</div></div><span class="small-tag">${faNum(d)} روز فاصله</span>`;
       stepsRoot.append(row);
     }
   }
   initVisitGapTab();
 
+})();
+</script>
+<button id="suCloudLauncher" type="button">☁ حساب و همگام‌سازی</button>
+<div id="suCloudLayer" role="dialog" aria-modal="true" aria-label="حساب و همگام‌سازی"><div id="suCloudPanel">
+<h2>اتصال به SHIVA UNIVERSE</h2><p>برای دیدن اطلاعات مشترک در دستگاه‌های مختلف، با حساب خودت وارد شو. هر نفر باید حساب جداگانه داشته باشد.</p>
+<div id="suCloudAuth"><input id="suCloudEmail" type="email" autocomplete="email" placeholder="ایمیل"/><input id="suCloudPassword" type="password" autocomplete="current-password" placeholder="رمز عبور (حداقل ۶ کاراکتر)"/><button class="primary" id="suCloudLogin">ورود</button><button id="suCloudSignup">ساخت حساب</button></div>
+<div id="suCloudSigned" hidden><div id="suCloudUser"></div><p id="suCloudRole"></p><button id="suCloudSync" class="primary">همگام‌سازی همین حالا</button><button id="suCloudLogout">خروج از حساب</button></div>
+<div id="suCloudStatus" aria-live="polite">در انتظار اتصال…</div><button id="suCloudClose">بستن</button>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  'use strict';
+  const SUPABASE_URL = 'https://mxuzjxpahzxguyffhzrm.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_oXNXoi-JaZTRMO8wEk0ZDg_p0AOvsZY';
+  // Only intentionally shared content is synced. Private notes and per-device/music
+  // statistics stay local and are never written to site_state (which is readable by all members).
+  const SYNC_KEYS = [
+    'shiva_universe_memories_v1',
+    'shiva_universe_meetups_v1',
+    'shiva_letters_box_v1',
+    'shiva_universe_extras_v1'
+  ];
+  const CLOUD_TABLE = 'shared_memories';
+  const cloudId = (key) => 'su-v3:' + key;
+  const $ = (id) => document.getElementById(id);
+  const layer = $('suCloudLayer'), status = $('suCloudStatus');
+  if (!window.supabase || !window.supabase.createClient) { status.textContent='کتابخانه اتصال بارگذاری نشد. اتصال اینترنت را بررسی کن.'; return; }
+  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  let currentUser = null, isAdmin = false, isMember = false, applyingRemote = false, timer = null, channel = null;
+  const say = (s) => { status.textContent = s; };
+  const authorized = () => !!currentUser && (isAdmin || isMember);
+
+  async function writeCloudKey(key, value, deleted = false) {
+    if (!authorized() || applyingRemote || !SYNC_KEYS.includes(key)) return;
+    const payload = deleted ? {deleted:true} : {value:String(value)};
+    const {error} = await client.from(CLOUD_TABLE).upsert({
+      id: cloudId(key), payload, created_by: currentUser.id, updated_at: new Date().toISOString()
+    }, {onConflict:'id'});
+    if (error) throw error;
+  }
+
+  async function syncUp() {
+    if (!authorized() || applyingRemote) {
+      say('برای همگام‌سازی، با حساب مدیر یا عضو مجاز وارد شو.');
+      return;
+    }
+    for (const key of SYNC_KEYS) {
+      const value = localStorage.getItem(key);
+      if (value !== null) await writeCloudKey(key, value, false);
+    }
+    say('اطلاعات مشترک با فضای ابری همگام شد.');
+  }
+
+  async function syncDown() {
+    if (!authorized()) return;
+    const ids = SYNC_KEYS.map(cloudId);
+    const {data,error} = await client.from(CLOUD_TABLE).select('id,payload').in('id', ids);
+    if (error) throw error;
+    const rows = new Map((data || []).map(row => [row.id, row.payload || {}]));
+    applyingRemote = true;
+    try {
+      for (const key of SYNC_KEYS) {
+        const payload = rows.get(cloudId(key));
+        if (payload) {
+          if (payload.deleted === true) localStorage.removeItem(key);
+          else if (typeof payload.value === 'string') localStorage.setItem(key, payload.value);
+        }
+      }
+    } finally { applyingRemote = false; }
+    // Upload local data only for keys that have never existed in the cloud.
+    for (const key of SYNC_KEYS) {
+      if (!rows.has(cloudId(key))) {
+        const localValue = localStorage.getItem(key);
+        if (localValue !== null) await writeCloudKey(key, localValue, false);
+      }
+    }
+    say('اطلاعات مشترک دریافت شد و همگام‌سازی فعال است.');
+  }
+
+  function queueSync(key, value, deleted = false) {
+    if (!authorized() || applyingRemote || !SYNC_KEYS.includes(String(key))) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => writeCloudKey(String(key), value, deleted)
+      .then(() => say('تغییرات در فضای ابری ذخیره شد.'))
+      .catch(e => say('خطا در ذخیره ابری: ' + e.message)), 900);
+  }
+
+  async function checkRole() {
+    isAdmin = false; isMember = false;
+    const adminResult = await client.from('admin_users').select('user_id').eq('user_id', currentUser.id).maybeSingle();
+    if (adminResult.error) throw adminResult.error;
+    isAdmin = !!adminResult.data;
+    if (!isAdmin) {
+      const memberResult = await client.from('memory_access_users').select('user_id').eq('user_id', currentUser.id).maybeSingle();
+      if (memberResult.error) throw memberResult.error;
+      isMember = !!memberResult.data;
+    }
+    $('suCloudRole').textContent = isAdmin
+      ? 'مدیر اصلی فعال است؛ دسترسی کامل به اطلاعات مشترک.'
+      : isMember
+        ? 'دسترسی عضو فعال است؛ امکان مشاهده، ثبت، ویرایش و حذف اطلاعات مشترک.'
+        : 'این حساب در فهرست مدیر یا اعضای مجاز نیست؛ دسترسی ابری فعال نشد.';
+  }
+
+  function showSigned() {
+    $('suCloudAuth').hidden = !!currentUser;
+    $('suCloudSigned').hidden = !currentUser;
+    $('suCloudUser').textContent = currentUser ? ('وارد شده: ' + currentUser.email) : '';
+  }
+
+  async function startSession(user) {
+    currentUser = user; showSigned();
+    await checkRole();
+    if (channel) await client.removeChannel(channel);
+    if (!authorized()) { say('ورود انجام شد، اما این حساب مجوز دسترسی به داده‌های ابری را ندارد.'); return; }
+    await syncDown();
+    channel = client.channel('shiva-shared-memories')
+      .on('postgres_changes', {event:'*', schema:'public', table:CLOUD_TABLE}, async () => {
+        if (!authorized() || applyingRemote) return;
+        try { await syncDown(); }
+        catch (e) { say('خطای دریافت تغییرات: ' + e.message); }
+      }).subscribe();
+  }
+  $('suCloudLauncher').addEventListener('click',()=>layer.classList.add('open'));
+  $('suCloudClose').addEventListener('click',()=>layer.classList.remove('open'));
+  layer.addEventListener('click',e=>{if(e.target===layer) layer.classList.remove('open');});
+  $('suCloudLogin').addEventListener('click',async()=>{
+    const email=$('suCloudEmail').value.trim(), password=$('suCloudPassword').value;
+    if(!email||!password) return say('ایمیل و رمز را وارد کن.');
+    say('در حال ورود…'); const {data,error}=await client.auth.signInWithPassword({email,password});
+    if(error) return say('ورود ناموفق: '+error.message); await startSession(data.user);
+  });
+  $('suCloudSignup').addEventListener('click',async()=>{
+    const email=$('suCloudEmail').value.trim(), password=$('suCloudPassword').value;
+    if(!email||password.length<6) return say('ایمیل معتبر و رمز حداقل ۶ کاراکتری وارد کن.');
+    say('در حال ساخت حساب…'); const {data,error}=await client.auth.signUp({email,password});
+    if(error) return say('ساخت حساب ناموفق: '+error.message);
+    if(data.session) await startSession(data.user); else say('حساب ساخته شد. ایمیلت را تأیید کن، سپس وارد شو.');
+  });
+  $('suCloudSync').addEventListener('click',async()=>{try{await syncUp();}catch(e){say('همگام‌سازی ناموفق: '+e.message);}});
+  $('suCloudLogout').addEventListener('click',async()=>{await client.auth.signOut();currentUser=null;isAdmin=false;isMember=false;if(channel) await client.removeChannel(channel);showSigned();say('از حساب خارج شدی.');});
+  // Watch only shared keys. Private note text, music statistics/favorites and
+  // device-local audio files are deliberately excluded from cloud synchronization.
+  const originalSet = Storage.prototype.setItem;
+  const originalRemove = Storage.prototype.removeItem;
+  Storage.prototype.setItem = function(k, v) {
+    const result = originalSet.call(this, k, v);
+    if (this === localStorage && SYNC_KEYS.includes(String(k))) queueSync(k, String(v), false);
+    return result;
+  };
+  Storage.prototype.removeItem = function(k) {
+    const result = originalRemove.call(this, k);
+    if (this === localStorage && SYNC_KEYS.includes(String(k))) queueSync(k, '', true);
+    return result;
+  };
+  window.addEventListener('storage', e => {
+    if (SYNC_KEYS.includes(e.key) && currentUser) say('تغییر روی دستگاه دیگر دریافت شد؛ اگر بخشی تازه نشد صفحه را بازخوانی کن.');
+  });
+  client.auth.getSession().then(({data,error})=>{if(error) say('خطای بازیابی نشست: '+error.message);else if(data.session) startSession(data.session.user).catch(e=>say('خطا در آماده‌سازی حساب: '+e.message));});
+  client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){currentUser=null;isAdmin=false;isMember=false;showSigned();}});
 })();
 </script>
 </body>
